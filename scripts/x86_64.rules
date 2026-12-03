@@ -1,5 +1,5 @@
 # address patterns
-#! re:(?:-?\w+)?\(%r[\w,%]+\)(.+#!.+) = %%EA\1
+#! re:(?:-?\w+)?\(%r[\w,%]+\)(.+#! EA.+) = %%EA\1
 
 # registers
 #! re:%(r\w+) = %%\1

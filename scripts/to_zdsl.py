@@ -339,9 +339,10 @@ def translate_instrs(tspec, instrs):
   # Apply variable substitutions
   substs, rules = tspec
   for instr in instrs:
-    instr.applySubst()
     for lhs, rhs in substs.items():
       instr.dsl = re.sub(lhs, rhs, instr.dsl)
+    # Apply the local substitution at the end.
+    # The local substitution may replace "EA" with the actual address.
     instr.applySubst()
     # Do some computation
     compute(instr)
