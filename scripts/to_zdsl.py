@@ -17,6 +17,9 @@ from argparse import ArgumentParser
 from time import process_time
 import cryptoline
 
+if sys.version_info < (3, 6):   # for f-strings
+  raise RuntimeError("Python 3.6 or later is required")
+
 length_random_string = 5
 
 verbose = False
@@ -114,42 +117,44 @@ def process_builtin_variables(pat, rep, indices):
   # change builtin variables to regular expressions
   for i in indices:
     for lhs, rhs in pairs:
-      if lhs.find("$" + str(i) + "c") != -1:
-        pc = lhs.replace("$" + str(i) + "c", "(\\#|\\$)?(?P<c" + str(i) + ">[-]?0x[0-9a-fA-F]+)", 1)
-        pc = pc.replace("$" + str(i) + "c", "(\\#|\\$)?(?P=c" + str(i) + ")")
-        rc = rhs.replace("$" + str(i) + "c", "\\g<c" + str(i) + ">")
+      arg = "$" + str(i)
+      if lhs.find(arg + "c") != -1:
+        arg += "c"
+        var = "c" + str(i)
+        pc = lhs.replace(arg, f"(\\#|\\$)?(?P<{var}>[-]?0x[0-9a-fA-F]+)", 1)
+        pc = pc.replace(arg, f"(\\#|\\$)?(?P={var})")
+        rc = rhs.replace(arg, f"\\g<{var}>")
         tmp.append((pc, rc))
-        pc = lhs.replace("$" + str(i) + "c", "(\\#|\\$)?(?P<c" + str(i) + ">[-]?\\d+)", 1)
-        pc = pc.replace("$" + str(i) + "c", "(\\#|\\$)?(?P=c" + str(i) + ")")
-        rc = rhs.replace("$" + str(i) + "c", "\\g<c" + str(i) + ">")
+        pc = lhs.replace(arg, f"(\\#|\\$)?(?P<{var}>[-]?\\d+)", 1)
+        pc = pc.replace(arg, f"(\\#|\\$)?(?P={var})")
+        rc = rhs.replace(arg, "\\g<{var}>")
         tmp.append((pc, rc))
-      elif lhs.find("$" + str(i) + "v") != -1:
-        pv = lhs.replace("$" + str(i) + "v", "%%(?P<v" + str(i) + ">[a-zA-Z]\\w*(?:\\[\\d+\\])?)", 1)
-        pv = pv.replace("$" + str(i) + "v", "%%(?P=v" + str(i) + ")")
-        rv = rhs.replace("$" + str(i) + "v", "\\g<v" + str(i) + ">")
+      elif lhs.find(arg + "v") != -1:
+        arg += "v"
+        var = "v" + str(i)
+        pv = lhs.replace(arg, f"%%(?P<{var}>[a-zA-Z]\\w*(?:\\[\\d+\\])?)", 1)
+        pv = pv.replace(arg, f"%%(?P={var})")
+        rv = rhs.replace(arg, f"\\g<{var}>")
         tmp.append((pv, rv))
-      elif lhs.find("$" + str(i) + "ea") != -1:
-        pv = lhs.replace("$" + str(i) + "ea", "%%(?P<ea" + str(i) + ">" + ea_pattern + ")", 1)
-        pv = pv.replace("$" + str(i) + "ea", "%%(?P=ea" + str(i) + ")")
-        rv = rhs.replace("$" + str(i) + "ea", "\\g<ea" + str(i) + ">")
-        tmp.append((pv, rv))
-      elif lhs.find("$" + str(i) + "xmm") != -1:
-        pv = lhs.replace("$" + str(i) + "xmm", "%%(?P<xmm" + str(i) + ">xmm\\d+)", 1)
-        pv = pv.replace("$" + str(i) + "xmm", "%%(?P=xmm" + str(i) + ")")
-        rv = rhs.replace("$" + str(i) + "xmm", "\\g<xmm" + str(i) + ">")
-        tmp.append((pv, rv))
-      elif lhs.find("$" + str(i) + "ymm") != -1:
-        pv = lhs.replace("$" + str(i) + "ymm", "%%(?P<ymm" + str(i) + ">ymm\\d+)", 1)
-        pv = pv.replace("$" + str(i) + "ymm", "%%(?P=ymm" + str(i) + ")")
-        rv = rhs.replace("$" + str(i) + "ymm", "\\g<ymm" + str(i) + ">")
-        tmp.append((pv, rv))
-      elif lhs.find("$" + str(i) + "zmm") != -1:
-        pv = lhs.replace("$" + str(i) + "zmm", "%%(?P<zmm" + str(i) + ">zmm\\d+)", 1)
-        pv = pv.replace("$" + str(i) + "zmm", "%%(?P=zmm" + str(i) + ")")
-        rv = rhs.replace("$" + str(i) + "zmm", "\\g<zmm" + str(i) + ">")
+      elif lhs.find(arg + "ea") != -1:
+        arg += "ea"
+        var = "ea" + str(i)
+        pv = lhs.replace(arg, f"%%(?P<{var}>{ea_pattern})", 1)
+        pv = pv.replace(arg, f"%%(?P={var})")
+        rv = rhs.replace(arg, f"\\g<{var}>")
         tmp.append((pv, rv))
       else:
-        tmp.append((lhs, rhs))
+        vreg = re.search(f"\\{arg}([xyz]mm)", lhs)
+        if vreg:
+          arg = vreg.group(0)
+          reg = vreg.group(1)
+          var = reg + str(i)
+          pv = lhs.replace(arg, f"%%(?P<{var}>{reg}\\d+)", 1)
+          pv = pv.replace(arg, f"%%(?P={var})")
+          rv = rhs.replace(arg, f"\\g<{var}>")
+          tmp.append((pv, rv))
+        else:
+          tmp.append((lhs, rhs))
     pairs = tmp
     tmp = []
   return pairs
