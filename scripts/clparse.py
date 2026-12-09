@@ -28,7 +28,7 @@ pp_rbexps = pp.Forward()
 
 # ========== Tokens ==========
 
-pp_nums = pp.Word(pp.nums)
+pp_nums = pp.Word("0x" + pp.hexnums) | pp.Word(pp.nums)
 pp_nums_seq = pp.DelimitedList(pp_nums, delim=",")
 pp_true = pp.Keyword("true")
 pp_uint = pp.Literal("uint")
